@@ -5,7 +5,7 @@ import re
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--logs', default='D:/Steam/steamapps/common/Astral Party/8vJXn6CN/AstralParty_ModLoader/logs')
-parser.add_argument('--version', default='1.1.1')
+parser.add_argument('--version', default='1.3.0')
 parser.add_argument('--require-icons', action='store_true')
 args = parser.parse_args()
 logs = sorted(Path(args.logs).glob('activity-mod-*.log'), key=lambda path: path.stat().st_mtime, reverse=True)

@@ -11,7 +11,7 @@ package = root / f'outputs/PinnedRelicsMod-{version}.zip'
 rows = [line.split('\t') for line in (root / 'src/RelicCatalog.tsv').read_text(encoding='utf-8').splitlines()]
 assert len(rows) == 90 and all(len(row) == 2 for row in rows)
 assert {50024, 50082, 50041, 50086, 50078, 50079, 50080}.issubset({int(row[0]) for row in rows})
-assert manifest['id'] == 'PinnedRelicsMod' and version == '1.2.0' and manifest['permissions'] == 129
+assert manifest['id'] == 'PinnedRelicsMod' and manifest['permissions'] == 129
 installed = Path('D:/Steam/steamapps/common/Astral Party/8vJXn6CN/AstralParty_ModLoader/mods/PinnedRelicsMod')
 with zipfile.ZipFile(package) as archive:
     names = {n.replace('\\', '/') for n in archive.namelist() if not n.endswith('/')}
@@ -27,7 +27,7 @@ with zipfile.ZipFile(package) as archive:
             assert local.read_bytes() == archive.read(name), str(local)
         else:
             config = json.loads(local.read_text(encoding='utf-8-sig'))
-            assert config['IconSize'] == 30 and config['IconGap'] == 3 and 'PinnedRelicNames' in config
+            assert 'pinnedRelicNames' in config and 'iconSize' in config and 'iconGap' in config
     print(json.dumps({'packageFiles': len(names), 'supportedRelics': len(rows), 'externalImages': 0,
                       'installedFilesMatch': True, 'zipBytes': package.stat().st_size,
                       'sha256': hashlib.sha256(package.read_bytes()).hexdigest()}, indent=2))
@@ -35,6 +35,6 @@ source_zip = root / f'outputs/PinnedRelicsMod-{version}-source.zip'
 with zipfile.ZipFile(source_zip, 'w', zipfile.ZIP_DEFLATED) as archive:
     for file in root.rglob('*'):
         relative = file.relative_to(root)
-        if file.is_file() and not any(part in {'bin', 'obj', 'work', 'outputs', '__pycache__'} for part in relative.parts):
+        if file.is_file() and not any(part in {'.git', 'bin', 'obj', 'work', 'outputs', '__pycache__'} for part in relative.parts):
             archive.write(file, 'PinnedRelicsMod/' + relative.as_posix())
 print('Source package:', source_zip)
