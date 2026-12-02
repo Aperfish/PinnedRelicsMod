@@ -5,21 +5,21 @@ namespace PinnedRelicsMod
 {
     internal sealed class Settings
     {
-        internal readonly bool Enabled;
+        internal readonly bool Enabled, GrayInactive;
         internal readonly float Size, Gap, X, Y;
         internal readonly RelicIcon[] Selection;
         internal readonly string[] UnknownNames;
 
-        private Settings(bool enabled, float size, float gap, float x, float y, string names)
+        private Settings(bool enabled, bool grayInactive, float size, float gap, float x, float y, string names)
         {
-            Enabled = enabled; Size = size; Gap = gap; X = x; Y = y;
+            Enabled = enabled; GrayInactive = grayInactive; Size = size; Gap = gap; X = x; Y = y;
             Selection = RelicCatalog.Select(names, out var unknown);
             UnknownNames = unknown;
         }
 
         internal static Settings Load(ModConfig config)
         {
-            return new Settings(config.GetBool("Enabled", true),
+            return new Settings(config.GetBool("Enabled", true), config.GetBool("GrayInactive", true),
                 Read(config, "IconSize", 30, 16, 64), Read(config, "IconGap", 3, 0, 20),
                 Read(config, "OffsetX", 0, -300, 300), Read(config, "OffsetY", 3, -100, 200),
                 config.GetString("PinnedRelicNames", RelicCatalog.DefaultNames));
@@ -35,6 +35,7 @@ namespace PinnedRelicsMod
         internal static void Defaults(ModConfig config)
         {
             config.SetDefault("Enabled", true);
+            config.SetDefault("GrayInactive", true);
             config.SetDefault("IconSize", 30);
             config.SetDefault("IconGap", 3);
             config.SetDefault("OffsetX", 0);
@@ -47,6 +48,11 @@ namespace PinnedRelicsMod
                 "中国語のチップ名を表示順に入力し、カンマや改行で区切ります。空欄で非表示。所持中のみ表示。"));
             config.Describe("Enabled", ConfigDoc.Of("总开关。仅在玩家持有指定筹码时显示图标。",
                 "總開關。僅在玩家持有指定籌碼時顯示圖示。", "Show icons only for selected relics currently owned.", "対象チップを所持している間だけアイコンを表示。"));
+            config.Describe("GrayInactive", ConfigDoc.Of(
+                "条件型筹码未生效时显示为灰色，生效时显示原色。例如美工刀在不满血时、肾上腺素和磨刀石在生命值高于一半时、星币锤在星币不超过 20 时、安全气囊在充能不足 6 层时变灰。无条件筹码始终原色。",
+                "條件型籌碼未生效時顯示為灰色，生效時顯示原色。無條件籌碼始終原色。",
+                "Grey out conditional relics while their condition is not met (e.g. knives below full HP, Adrenaline/Whetstone above half HP). Unconditional relics keep their colours.",
+                "条件付きチップが未発動の間はグレー表示、発動中は元の色で表示します。"));
             config.Describe("IconSize", ConfigDoc.Of("图标边长，默认 30，范围 16～64；一行空间不足时自动缩小。",
                 "圖示邊長，預設 30，範圍 16～64；一行空間不足時自動縮小。", "Icon size, 16–64. Shrinks to keep all icons on one row.", "アイコンサイズ（16～64）。一列に収まるよう自動縮小。"));
             config.Describe("IconGap", ConfigDoc.Of("图标间距，默认 3，范围 0～20。",

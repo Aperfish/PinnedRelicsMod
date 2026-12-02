@@ -14,7 +14,7 @@ namespace PinnedRelicsMod
     {
         private volatile Settings _settings;
         private RelicOverlay _overlay;
-        private float _nextRefresh, _nextWarning;
+        private float _nextRefresh, _nextWarning, _nextHover;
         private bool _reset;
 
         public override string Name => "关键筹码置顶";
@@ -52,6 +52,12 @@ namespace PinnedRelicsMod
         {
             if (_overlay == null || _settings == null) return;
             float now = UnityTime.RealtimeSinceStartup;
+            if (now >= _nextHover)
+            {
+                _nextHover = now + 0.05f;
+                try { _overlay.Hover(now, _settings.Enabled); }
+                catch { _overlay.HideTooltip(); }
+            }
             if (now < _nextRefresh) return;
             _nextRefresh = now + 0.2f;
             try
