@@ -4,7 +4,7 @@
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
     <AssemblyName>PinnedRelicsMod</AssemblyName>
-    <Version>1.2.0</Version>
+    <Version>1.3.0</Version>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <GameRefsDir Condition="'$(GameRefsDir)' == ''">$(CESIUM_GAME_REFS)</GameRefsDir>
     <SdkDll Condition="'$(SdkDll)' == ''">$(CESIUM_SDK_DLL)</SdkDll>

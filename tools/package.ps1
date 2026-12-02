@@ -1,4 +1,4 @@
-param(
+﻿param(
     [string]$GameRefsDir = $env:CESIUM_GAME_REFS,
     [string]$SdkDll = $env:CESIUM_SDK_DLL,
     [string]$DotNet = 'dotnet',
@@ -7,7 +7,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $taskRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $projectFile = Join-Path $taskRoot 'src/PinnedRelicsMod.csproj'
-$modVersion = (Get-Content -LiteralPath (Join-Path $taskRoot 'src/PinnedRelicsMod.json') -Raw | ConvertFrom-Json).version
+$modVersion = (Get-Content -LiteralPath (Join-Path $taskRoot 'src/PinnedRelicsMod.json') -Raw -Encoding UTF8 | ConvertFrom-Json).version
 & $DotNet build $projectFile -c Release "-p:GameRefsDir=$GameRefsDir" "-p:SdkDll=$SdkDll" -p:NuGetAudit=false
 if ($LASTEXITCODE -ne 0) { throw 'Build failed' }
 $outputRoot = Join-Path $taskRoot 'outputs'
