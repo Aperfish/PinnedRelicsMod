@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using FairyGUI;
+using GameLogic;
 using UI;
 
 namespace PinnedRelicsMod
@@ -92,6 +93,18 @@ namespace PinnedRelicsMod
             slot.Row.SetScale(scale, scale);
             slot.Row.SetSize(count * settings.Size + (count - 1) * settings.Gap, settings.Size);
 
+            // Read live values only when an owned pinned relic actually has a condition.
+            var state = RelicState.Unknown;
+            if (settings.GrayInactive)
+                for (int i = 0; i < _selection.Length; i++)
+                    if (_owned[i] && RelicConditions.IsConditional(_selection[i].Id))
+                    {
+                        // A missing field fails when ReadState is compiled, i.e. at this call:
+                        // fall back to "active" instead of hiding the whole row.
+                        try { state = ReadState(player); } catch { state = RelicState.Unknown; }
+                        break;
+                    }
+
             int column = 0;
             bool loaded = true;
             for (int i = 0; i < _selection.Length; i++)
@@ -102,6 +115,7 @@ namespace PinnedRelicsMod
                 slot.Icons[i].View.visible = true;
                 slot.Icons[i].View.SetXY(column++ * (settings.Size + settings.Gap), 0);
                 slot.Icons[i].Layout(settings.Size);
+                slot.Icons[i].SetActive(!settings.GrayInactive || RelicConditions.IsActive(_selection[i].Id, state));
                 if (!slot.Icons[i].IsLoaded) loaded = false;
             }
             slot.Row.visible = scale > 0;
@@ -113,10 +127,27 @@ namespace PinnedRelicsMod
             _cleared = false;
         }
 
+        /// <summary>
+        /// Client-synced values: the same BattleProperty counters the game's own HUD updates from
+        /// S2C changes. Each read is isolated so one renamed field only disables its own conditions.
+        /// </summary>
+        private static RelicState ReadState(BattlePlayerData player)
+        {
+            var s = RelicState.Unknown;
+            var p = player.Property;
+            if (p == null) return s;
+            try { s.Hp = p.HP.Value; s.MaxHp = p.maxHP; } catch { s.Hp = -1; s.MaxHp = -1; }
+            try { s.Gold = p.gold.Value; } catch { }
+            try { s.Salary = p.SalaryCount.property.Value; } catch { }
+            try { s.Energy = p.EnergyNum.property.Value; } catch { }
+            try { s.Crime = p.CrimeNum.property.Value; } catch { }
+            return s;
+        }
+
         private void EnsureIcon(Slot slot, int index)
         {
             if (slot.Icons[index] != null && !slot.Icons[index].View.isDisposed) return;
-            var icon = new GameRelicIcon(_selection[index].Id);
+            var icon = new GameRelicIcon(_selection[index].Id, _selection[index].Name);
             try { slot.Row.AddChild(icon.View); }
             catch { icon.Dispose(); throw; }
             slot.Icons[index] = icon;
@@ -145,6 +176,57 @@ namespace PinnedRelicsMod
                 }
             }
             _search.Clear();
+            return null;
+        }
+
+        private readonly RelicTooltip _tooltip = new RelicTooltip();
+
+        /// <summary>Polled faster than Tick: while the mouse is over an icon, a window fixed under that icon shows its name, plus a note when it is grey.</summary>
+        internal void Hover(float now, bool enabled)
+        {
+            GameRelicIcon hit = null;
+            UnityEngine.Vector2 mouse;
+            if (enabled && RelicTooltip.TryMouse(out mouse)) hit = HitTest(mouse);
+            _tooltip.Update(hit?.View, hit == null ? null : TipText(hit), hit == null ? null : TipFont());
+        }
+
+        internal void HideTooltip() { _tooltip.Hide(); }
+
+        /// <summary>The HUD's own Chinese text format, as ToysBadgeMod uses for its tooltip.</summary>
+        private TextFormat TipFont()
+        {
+            try { if (_panel != null && !_panel.isDisposed && _panel.txt_BuffTitle != null) return _panel.txt_BuffTitle.textFormat; } catch { }
+            try
+            {
+                for (int s = 0; s < _slots.Length; s++)
+                    if (_slots[s]?.Info?.txt_PlayerName != null) return _slots[s].Info.txt_PlayerName.textFormat;
+            }
+            catch { }
+            return null;
+        }
+
+        internal static string TipText(GameRelicIcon icon)
+        {
+            string text = "[b]" + icon.Name + "[/b]";
+            return icon.IsGray ? text + "\n[color=#FF9C8C]未满足生效条件[/color]" : text;
+        }
+
+        private GameRelicIcon HitTest(UnityEngine.Vector2 mouse)
+        {
+            for (int s = 0; s < _slots.Length; s++)
+            {
+                var slot = _slots[s];
+                if (slot == null || slot.Row.isDisposed || !Visible(slot.Row)) continue;
+                for (int i = 0; i < slot.Icons.Length; i++)
+                {
+                    var icon = slot.Icons[i];
+                    if (icon == null || icon.View.isDisposed || !icon.View.visible) continue;
+                    // GlobalToLocal includes the row's fit-to-width scale and the avatar's motion.
+                    var p = icon.View.GlobalToLocal(mouse);
+                    // 2 px of slack like ToysBadgeMod, so the edge of a small icon does not flicker.
+                    if (p.x >= -2f && p.y >= -2f && p.x <= icon.View.width + 2f && p.y <= icon.View.height + 2f) return icon;
+                }
+            }
             return null;
         }
 
@@ -184,6 +266,6 @@ namespace PinnedRelicsMod
             _cleared = false;
         }
 
-        public void Dispose() { Reset(); }
+        public void Dispose() { Reset(); _tooltip.Dispose(); }
     }
 }

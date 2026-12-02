@@ -3,5 +3,6 @@
   <ItemGroup>
     <Compile Include="../src/RelicCatalog.cs" Link="RelicCatalog.cs" />
     <Compile Include="../src/RelicCatalogData.cs" Link="RelicCatalogData.cs" />
+    <Compile Include="../src/RelicConditions.cs" Link="RelicConditions.cs" />
   </ItemGroup>
 </Project>
